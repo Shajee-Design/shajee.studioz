@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Shajee.studio — Muhammad Shajee | Web Developer &amp; UI/UX Designer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Antonio:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Fixed background layer holding the 96-frame scroll-driven portrait sequence -->
+  <div class="bg-sequence" aria-hidden="true">
+    <canvas id="sequence-canvas"></canvas>
+    <div class="bg-grain"></div>
+    <div class="bg-vignette"></div>
+  </div>
+
+  <!-- Top Navigation -->
+  <header class="site-header" id="top">
+    <div class="header-inner">
+      <a href="#top" class="brand-wordmark">Shajee.studio</a>
+
+      <nav class="pill-nav" aria-label="Primary navigation">
+        <a href="#about" class="nav-pill is-active" data-section="about">About</a>
+        <a href="projects.html" class="nav-pill">Projects</a>
+        <a href="#services" class="nav-pill" data-section="services">Services</a>
+        <a href="#contact" class="nav-pill" data-section="contact">Contact</a>
+        <a href="#testimonials" class="nav-pill" data-section="testimonials">Testimonials</a>
+      </nav>
+
+      <a href="#contact" class="cta-pill cta-pill--sm">
+        <span>Start a Project</span>
+        <span class="cta-circle" aria-hidden="true">
+          <svg viewBox="0 0 16 16" fill="none">
+            <path d="M4.5 11.5L11.5 4.5M11.5 4.5H6M11.5 4.5V10" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </span>
+      </a>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero Scroll Stage: pins hero UI while scrubbing all 96 background frames -->
+    <section class="hero-stage" id="hero" aria-label="Hero">
+      <div class="hero-sticky">
+        <div class="hero-container">
+          <div class="hero-title-wrap">
+            <p class="hero-kicker">Hi, I am</p>
+            <h1 class="hero-name" aria-label="Muhammad Shajee">
+              <span>Muhammad</span>
+              <span>Shajee</span>
+            </h1>
+          </div>
+
+          <div class="hero-bottom-grid">
+            <!-- Bottom-Left Value Proposition & CTAs -->
+            <div class="hero-intro">
+              <div class="eyebrow">
+                <span class="eyebrow-dot" aria-hidden="true"></span>
+                <span>Trusted by 200+ clients</span>
+              </div>
+              <h2 class="hero-subheadline">Websites that turn<br />visitors into clients</h2>
+              <div class="hero-actions">
+                <a href="#contact" class="cta-pill">
+                  <span>Start a Project</span>
+                  <span class="cta-circle" aria-hidden="true">
+                    <svg viewBox="0 0 16 16" fill="none">
+                      <path d="M4.5 11.5L11.5 4.5M11.5 4.5H6M11.5 4.5V10" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                  </span>
+                </a>
+                <a href="#projects" class="link-arrow">
+                  <span>View My Work</span>
+                  <span aria-hidden="true">&#8600;</span>
+                </a>
+              </div>
+            </div>
+
+            <!-- Bottom-Right Client Satisfaction Glass Card -->
+            <aside class="satisfaction-card" aria-label="Client satisfaction">
+              <div class="satisfaction-top">
+                <div class="avatar-stack" aria-hidden="true">
+                  <span class="avatar-dot avatar-dot--1">AK</span>
+                  <span class="avatar-dot avatar-dot--2">MR</span>
+                  <span class="avatar-dot avatar-dot--3">SL</span>
+                  <span class="avatar-dot avatar-dot--4">JT</span>
+                  <span class="avatar-dot avatar-dot--5">ND</span>
+                </div>
+                <a href="#testimonials" class="card-arrow-btn" aria-label="Read client testimonials">
+                  <svg viewBox="0 0 16 16" fill="none">
+                    <path d="M4.5 11.5L11.5 4.5M11.5 4.5H6M11.5 4.5V10" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                </a>
+              </div>
+              <p class="satisfaction-quote">
+                99.6% Of My Clients Are Satisfied — Be One Of Them Today.
+              </p>
+              <div class="satisfaction-tags">
+                <span class="glass-tag">Free Consultation</span>
+                <span class="glass-tag">24h Response</span>
+              </div>
+            </aside>
+          </div>
+        </div>
+
+        <div class="scroll-cue" aria-hidden="true">
+          <span class="scroll-cue-line"></span>
+          <span>Scroll</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Solid Dark Surface Sections below Hero -->
+    <div class="content-surface">
+      <!-- Marquee Stats Strip -->
+      <section class="marquee-strip" aria-label="Experience highlights">
+        <div class="marquee-track">
+          <div class="marquee-group">
+            <span>C++ DEVELOPER</span>
+            <span class="sparkle" aria-hidden="true">&#10022;</span>
+            <span>PYTHON ENTHUSIAST</span>
+            <span class="sparkle" aria-hidden="true">&#10022;</span>
+            <span>OPEN TO INTERNSHIPS</span>
+            <span class="sparkle" aria-hidden="true">&#10022;</span>
+            <span>C++ DEVELOPER</span>
+            <span class="sparkle" aria-hidden="true">&#10022;</span>
+            <span>PYTHON ENTHUSIAST</span>
+            <span class="sparkle" aria-hidden="true">&#10022;</span>
+            <span>OPEN TO INTERNSHIPS</span>
+            <span class="sparkle" aria-hidden="true">&#10022;</span>
+          </div>
+          <div class="marquee-group" aria-hidden="true">
+            <span>C++ DEVELOPER</span>
+            <span class="sparkle">&#10022;</span>
+            <span>PYTHON ENTHUSIAST</span>
+            <span class="sparkle">&#10022;</span>
+            <span>OPEN TO INTERNSHIPS</span>
+            <span class="sparkle">&#10022;</span>
+            <span>C++ DEVELOPER</span>
+            <span class="sparkle">&#10022;</span>
+            <span>PYTHON ENTHUSIAST</span>
+            <span class="sparkle">&#10022;</span>
+            <span>OPEN TO INTERNSHIPS</span>
+            <span class="sparkle">&#10022;</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- About Me Section -->
+      <section class="section about-section" id="about">
+        <div class="container about-grid">
+          <div class="about-label">
+            <div class="eyebrow">
+              <span class="eyebrow-dot" aria-hidden="true"></span>
+              <span>About Me</span>
+            </div>
+          </div>
+
+          <div class="about-body">
+            <p class="about-statement reveal">
+              Hi, I'm Muhammad Shajee, a first-year Computer Science student at NUST Balochistan Campus. I'm early in my journey as a developer, but I've already built a strong foundation in C++ and Python. Those are the languages I use to solve problems, practice logic and algorithms, and turn ideas into working programs.
+            </p>
+            <div class="hero-actions reveal">
+              <a href="#contact" class="cta-pill">
+                <span>Start a Project</span>
+                <span class="cta-circle" aria-hidden="true">
+                  <svg viewBox="0 0 16 16" fill="none">
+                    <path d="M4.5 11.5L11.5 4.5M11.5 4.5H6M11.5 4.5V10" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                </span>
+              </a>
+              <a href="#projects" class="link-arrow">
+                <span>View My Work</span>
+                <span aria-hidden="true">&#8600;</span>
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <!-- Client Logos Row -->
+        <div class="container logos-wrap reveal" aria-label="Clients worked with">
+          <div class="logos-row">
+            <span class="client-logo client-logo--italic">Blistex</span>
+            <span class="client-logo client-logo--crest">
+              <span class="crest-badge">D</span>
+              <span>DIXIE<br /><small>DOWNS</small></span>
+            </span>
+            <span class="client-logo client-logo--bold">rogue<span class="logo-accent">.</span></span>
+            <span class="client-logo client-logo--serif">Perfect</span>
+            <span class="client-logo client-logo--tech">&#9670; CD.PET</span>
+            <span class="client-logo client-logo--wide">Trava</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Selected Work / Projects Section -->
+      <section class="section projects-section" id="projects">
+        <div class="container">
+          <div class="projects-masonry">
+            <!-- Left Column -->
+            <div class="projects-col projects-col--left">
+              <article class="project-card reveal" tabindex="0" data-project="alexander">
+                <div class="project-preview project-preview--gold">
+                  <span class="preview-watermark">Lawyer</span>
+                  <div class="mockup-desktop">
+                    <div class="mockup-topbar">
+                      <span>Alexander</span>
+                      <span>12K+ Cases</span>
+                    </div>
+                    <div class="mockup-hero">
+                      <div class="mockup-copy">
+                        <small>Trusted Counsel</small>
+                        <strong>Your Trusted Legal Guidance</strong>
+                        <span class="mockup-btn">Book Consultation</span>
+                      </div>
+                      <div class="mockup-portrait mockup-portrait--suit"></div>
+                    </div>
+                    <div class="mockup-footer-word">Alexander</div>
+                  </div>
+                </div>
+                <div class="project-meta">
+                  <h3>Lawyer Alexander’s Landing Page</h3>
+                  <p>Designed To Turn Visitors Into Consultation Bookings.</p>
+                  <span class="tag-pill">Web Design</span>
+                </div>
+              </article>
+
+              <article class="project-card reveal" tabindex="0" data-project="hebrew">
+                <div class="project-preview project-preview--lime">
+                  <div class="mockup-laptop">
+                    <div class="mockup-laptop-screen">
+                      <div class="laptop-header">
+                        <span class="dot-lime"></span>
+                        <span>CLIX Digital</span>
+                      </div>
+                      <div class="laptop-body">
+                        <div class="laptop-badge">Marketing Agency</div>
+                        <strong>High-Converting Digital Growth Systems</strong>
+                        <div class="laptop-cards">
+                          <span></span>
+                          <span></span>
+                          <span></span>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="mockup-laptop-base"></div>
+                  </div>
+                </div>
+                <div class="project-meta">
+                  <h3>Hebrew Marketing Agency’s Website</h3>
+                  <p>Showcases services and attracts new business clients.</p>
+                  <span class="tag-pill">Web Development</span>
+                </div>
+              </article>
+            </div>
+
+            <!-- Right Column -->
+            <div class="projects-col projects-col--right">
+              <header class="projects-header reveal">
+                <div class="eyebrow">
+                  <span class="eyebrow-dot" aria-hidden="true"></span>
+                  <span>Some Recent Projects</span>
+                </div>
+                <h2 class="section-heading">Selected Work That Delivers Results</h2>
+              </header>
+
+              <article class="project-card reveal" tabindex="0" data-project="trava">
+                <div class="project-preview project-preview--sky">
+                  <span class="preview-watermark preview-watermark--blue">Trava</span>
+                  <div class="mockup-phone">
+                    <div class="phone-notch"></div>
+                    <div class="phone-screen">
+                      <small>KeyPharma</small>
+                      <strong>Savvy travelling starts here.</strong>
+                      <div class="phone-banner"></div>
+                      <span class="phone-cta">Explore Product</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="project-meta">
+                  <h3>KeyPharma Company’s Trava Product Website</h3>
+                  <p>Built To Guide Customers From Discovery To Purchase.</p>
+                  <span class="tag-pill">Web Development</span>
+                </div>
+              </article>
+
+              <article class="project-card reveal" tabindex="0" data-project="robert">
+                <div class="project-preview project-preview--slate">
+                  <span class="preview-watermark preview-watermark--teal">Lawyer</span>
+                  <div class="mockup-tablet">
+                    <div class="tablet-screen">
+                      <div class="tablet-top">
+                        <div>
+                          <small>Robert Law</small>
+                          <strong>Your Legal Solutions Partner</strong>
+                        </div>
+                        <div class="mockup-portrait mockup-portrait--glasses"></div>
+                      </div>
+                      <div class="tablet-stats">
+                        <span>10+<small>Years</small></span>
+                        <span>98%<small>Win Rate</small></span>
+                        <span>250+<small>Clients</small></span>
+                        <span>100%<small>Focus</small></span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="project-meta">
+                  <h3>Robert’s Legal Landing Page</h3>
+                  <p>Converts first-time visitors into legal leads.</p>
+                  <span class="tag-pill">Web Design</span>
+                </div>
+              </article>
+            </div>
+          </div>
+
+          <div class="projects-more-wrap reveal">
+            <a href="projects.html" class="cta-pill">
+              <span>Explore All Projects</span>
+              <span class="cta-circle" aria-hidden="true">
+                <svg viewBox="0 0 16 16" fill="none">
+                  <path d="M4.5 11.5L11.5 4.5M11.5 4.5H6M11.5 4.5V10" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </span>
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <!-- Services / Craftsmanship Section (starts with the exact tagline visible in the JPG) -->
+      <section class="section services-section" id="services">
+        <div class="container">
+          <div class="services-top reveal">
+            <div class="eyebrow">
+              <span class="eyebrow-dot" aria-hidden="true"></span>
+              <span>What I Do</span>
+            </div>
+            <h2 class="craft-heading">
+              I strive to pay attention<br />to the smallest details
+            </h2>
+          </div>
+
+          <div class="services-grid">
+            <article class="service-card reveal">
+              <span class="service-index">01</span>
+              <h3>UI/UX Design</h3>
+              <p>High-contrast, conversion-focused interfaces built around clarity, hierarchy, and unmistakable brand identity.</p>
+            </article>
+            <article class="service-card reveal">
+              <span class="service-index">02</span>
+              <h3>Web Development</h3>
+              <p>Fast, responsive front-end engineering with smooth 60fps scroll choreography, clean semantics, and zero bloat.</p>
+            </article>
+            <article class="service-card reveal">
+              <span class="service-index">03</span>
+              <h3>Landing Pages That Convert</h3>
+              <p>Strategic messaging, social proof architecture, and frictionless booking flows engineered to turn traffic into revenue.</p>
+            </article>
+            <article class="service-card reveal">
+              <span class="service-index">04</span>
+              <h3>Interactive Motion</h3>
+              <p>Canvas frame sequences, micro-interactions, and tactile transitions that make your product feel premium on first scroll.</p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- Contact / Start a Project Section -->
+      <section class="section contact-section" id="contact">
+        <div class="container contact-box reveal">
+          <div class="contact-copy">
+            <div class="eyebrow">
+              <span class="eyebrow-dot" aria-hidden="true"></span>
+              <span>Start a Project</span>
+            </div>
+            <h2 class="craft-heading">Ready to turn visitors into clients?</h2>
+            <p class="contact-sub">Tell me about your product or business goals. Free consultation and 24-hour response guaranteed.</p>
+          </div>
+
+          <form class="contact-form" id="project-form">
+            <div class="form-row">
+              <label>
+                <span>Your Name</span>
+                <input type="text" name="name" placeholder="Alex Morgan" required />
+              </label>
+              <label>
+                <span>Email Address</span>
+                <input type="email" name="email" placeholder="alex@company.com" required />
+              </label>
+            </div>
+            <label>
+              <span>Project Brief</span>
+              <textarea name="brief" rows="3" placeholder="Landing page redesign, web app UI, or full build..." required></textarea>
+            </label>
+            <div class="form-footer">
+              <button type="submit" class="cta-pill">
+                <span>Send Inquiry</span>
+                <span class="cta-circle" aria-hidden="true">
+                  <svg viewBox="0 0 16 16" fill="none">
+                    <path d="M4.5 11.5L11.5 4.5M11.5 4.5H6M11.5 4.5V10" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                </span>
+              </button>
+              <p class="form-status" id="form-status" role="status" aria-live="polite"></p>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- Testimonials Section (directly above Footer) -->
+      <section class="section testimonials-section" id="testimonials">
+        <div class="container">
+          <div class="testimonials-header reveal">
+            <div class="section-intro">
+              <div class="eyebrow">
+                <span class="eyebrow-dot" aria-hidden="true"></span>
+                <span>Client Testimonials</span>
+              </div>
+              <h2 class="section-heading">Trusted by founders and teams worldwide</h2>
+            </div>
+            <div class="rating-badge" aria-label="4.9 out of 5 average client rating">
+              <span class="rating-stars" aria-hidden="true">&#9733;&#9733;&#9733;&#9733;&#9733;</span>
+              <span>99.6% Client Satisfaction</span>
+            </div>
+          </div>
+
+          <div class="testimonials-grid">
+            <blockquote class="testimonial-card reveal">
+              <div class="testimonial-top">
+                <span class="testimonial-stars" aria-label="5 out of 5 stars">&#9733;&#9733;&#9733;&#9733;&#9733;</span>
+                <span class="testimonial-quote-mark" aria-hidden="true">&ldquo;</span>
+              </div>
+              <p>“Muhammad Shajee redesigned our entire legal intake funnel. Consultation bookings more than doubled within the first month of launch.”</p>
+              <footer class="testimonial-author">
+                <span class="avatar-dot avatar-dot--1" aria-hidden="true">AV</span>
+                <div>
+                  <strong>Alexander V.</strong>
+                  <span>Managing Partner, Alexander Legal</span>
+                </div>
+              </footer>
+            </blockquote>
+
+            <blockquote class="testimonial-card reveal">
+              <div class="testimonial-top">
+                <span class="testimonial-stars" aria-label="5 out of 5 stars">&#9733;&#9733;&#9733;&#9733;&#9733;</span>
+                <span class="testimonial-quote-mark" aria-hidden="true">&ldquo;</span>
+              </div>
+              <p>“Rare combination of sharp visual taste and rock-solid engineering. Every transition feels intentional and effortless.”</p>
+              <footer class="testimonial-author">
+                <span class="avatar-dot avatar-dot--2" aria-hidden="true">SK</span>
+                <div>
+                  <strong>Sarah K.</strong>
+                  <span>Product Lead, KeyPharma</span>
+                </div>
+              </footer>
+            </blockquote>
+
+            <blockquote class="testimonial-card reveal">
+              <div class="testimonial-top">
+                <span class="testimonial-stars" aria-label="5 out of 5 stars">&#9733;&#9733;&#9733;&#9733;&#9733;</span>
+                <span class="testimonial-quote-mark" aria-hidden="true">&ldquo;</span>
+              </div>
+              <p>“Communication was fast, transparent, and detail-obsessed. Easily the cleanest agency website we’ve ever shipped.”</p>
+              <footer class="testimonial-author">
+                <span class="avatar-dot avatar-dot--3" aria-hidden="true">DM</span>
+                <div>
+                  <strong>Daniel M.</strong>
+                  <span>Founder, CLIX Digital</span>
+                </div>
+              </footer>
+            </blockquote>
+          </div>
+        </div>
+      </section>
+
+      <footer class="site-footer">
+        <div class="container">
+          <div class="footer-grid">
+            <div class="footer-brand">
+              <a href="#top" class="brand-wordmark">Shajee.studio</a>
+              <p class="footer-tagline">
+                High-converting websites, interactive motion, and conversion-focused UI/UX engineered by Muhammad Shajee.
+              </p>
+              <span class="footer-status">
+                <span class="status-dot" aria-hidden="true"></span>
+                Available for new projects
+              </span>
+            </div>
+
+            <div class="footer-col">
+              <h4>Navigation</h4>
+              <ul class="footer-links">
+                <li><a href="#about">About</a></li>
+                <li><a href="projects.html">Projects</a></li>
+                <li><a href="#services">Services</a></li>
+                <li><a href="#testimonials">Testimonials</a></li>
+                <li><a href="#contact">Contact</a></li>
+              </ul>
+            </div>
+
+            <div class="footer-col">
+              <h4>Services</h4>
+              <ul class="footer-links">
+                <li><a href="#services">UI/UX Design</a></li>
+                <li><a href="#services">Web Development</a></li>
+                <li><a href="#services">Landing Pages</a></li>
+                <li><a href="#services">Interactive Motion</a></li>
+              </ul>
+            </div>
+
+            <div class="footer-col">
+              <h4>Connect</h4>
+              <ul class="footer-links">
+                <li><a href="#contact">Start a Project</a></li>
+                <li><a href="mailto:hello@muhammadshajee.dev">Email</a></li>
+                <li><a href="#testimonials">Client Reviews</a></li>
+                <li><a href="projects.html">Case Studies</a></li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="footer-bottom">
+            <p>&copy; <span id="year"></span> Muhammad Shajee. All rights reserved.</p>
+            <div class="footer-bottom-right">
+              <span>Free Consultation &middot; 24h Response</span>
+              <a href="#top" class="back-to-top">Back to Top &uarr;</a>
+            </div>
+          </div>
+        </div>
+      </footer>
+    </div>
+  </main>
+
+  <!-- Project Quick-View Modal -->
+  <div class="project-modal" id="project-modal" hidden>
+    <div class="project-modal-backdrop" data-close-modal></div>
+    <div class="project-modal-dialog" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <button type="button" class="modal-close" data-close-modal aria-label="Close project details">&times;</button>
+      <span class="tag-pill" id="modal-tag"></span>
+      <h3 id="modal-title"></h3>
+      <p id="modal-summary"></p>
+      <div class="modal-metrics" id="modal-metrics"></div>
+      <a href="#contact" class="cta-pill" data-close-modal>
+        <span>Build Something Similar</span>
+        <span class="cta-circle" aria-hidden="true">
+          <svg viewBox="0 0 16 16" fill="none">
+            <path d="M4.5 11.5L11.5 4.5M11.5 4.5H6M11.5 4.5V10" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </span>
+      </a>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
