@@ -266,6 +266,7 @@
   const mobileDrawer = document.getElementById("mobile-nav-drawer");
   const modal = document.getElementById("project-modal");
   const uploadModal = document.getElementById("upload-project-modal");
+  const ownerAuthModal = document.getElementById("owner-auth-modal");
   let drawerCloseTimer = null;
 
   const syncBodyScrollLock = () => {
@@ -276,8 +277,9 @@
     );
     const modalOpen = Boolean(modal && !modal.hidden);
     const uploadOpen = Boolean(uploadModal && !uploadModal.hidden);
+    const ownerAuthOpen = Boolean(ownerAuthModal && !ownerAuthModal.hidden);
     document.body.style.overflow =
-      drawerOpen || modalOpen || uploadOpen ? "hidden" : "";
+      drawerOpen || modalOpen || uploadOpen || ownerAuthOpen ? "hidden" : "";
   };
 
   const openMobileDrawer = () => {
@@ -495,9 +497,14 @@
   }
 
   /* =========================================================
-     4c. Project Upload & GitHub Repository Linking
+     4c. Public Project Loading & Owner-Only GitHub Publishing
      ========================================================= */
-  const UPLOAD_STORAGE_KEY = "shajee_uploaded_projects_v1";
+  const GITHUB_OWNER = "Shajee-Design";
+  const GITHUB_REPO = "shajee.studioz";
+  const GITHUB_BRANCH = "main";
+  const PROJECTS_FILE_PATH = "projects.json";
+  const OWNER_TOKEN_STORAGE_KEY = "shajee_owner_token_v1";
+
   const CATEGORY_LABELS = {
     cpp: "C++",
     python: "Python",
@@ -517,8 +524,42 @@
   const uploadFileMeta = document.getElementById("upload-file-meta");
   const uploadError = document.getElementById("upload-error");
 
+  const ownerAuthForm = document.getElementById("owner-auth-form");
+  const ownerTokenInput = document.getElementById("owner-token-input");
+  const ownerAuthError = document.getElementById("owner-auth-error");
+  const ownerAuthSubmit = document.getElementById("owner-auth-submit");
+
   let lastUploadTrigger = null;
+  let lastOwnerAuthTrigger = null;
   let pendingFile = null;
+  let uploadedProjects = [];
+  let ownerToken = "";
+  let isOwnerMode = false;
+  let toastTimer = null;
+
+  const showToast = (message) => {
+    let toast = document.getElementById("site-toast");
+    if (!toast) {
+      toast = document.createElement("div");
+      toast.id = "site-toast";
+      toast.className = "site-toast";
+      toast.setAttribute("role", "status");
+      toast.setAttribute("aria-live", "polite");
+      document.body.appendChild(toast);
+    }
+    toast.textContent = message;
+    toast.hidden = false;
+    if (toastTimer) window.clearTimeout(toastTimer);
+    toastTimer = window.setTimeout(() => {
+      toast.hidden = true;
+    }, 5000);
+  };
+
+  const encodeBase64Utf8 = (str) =>
+    window.btoa(unescape(encodeURIComponent(str)));
+
+  const decodeBase64Utf8 = (b64) =>
+    decodeURIComponent(escape(window.atob(String(b64 || "").replace(/\s+/g, ""))));
 
   const escapeHtml = (value) =>
     String(value || "")
@@ -555,22 +596,134 @@
     }
   };
 
-  const loadUploadedProjects = () => {
+  const verifyGitHubToken = async (token) => {
+    const clean = String(token || "").trim();
+    if (!clean) {
+      return { ok: false, message: "Please enter your GitHub Personal Access Token." };
+    }
     try {
-      const raw = window.localStorage.getItem(UPLOAD_STORAGE_KEY);
-      const parsed = raw ? JSON.parse(raw) : [];
-      return Array.isArray(parsed) ? parsed : [];
+      const res = await fetch(
+        `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}`,
+        {
+          headers: {
+            Accept: "application/vnd.github+json",
+            Authorization: `Bearer ${clean}`
+          },
+          cache: "no-store"
+        }
+      );
+      if (res.status === 401) {
+        return { ok: false, message: "Invalid or expired GitHub token." };
+      }
+      if (!res.ok) {
+        return {
+          ok: false,
+          message: `Could not verify repository access (HTTP ${res.status}).`
+        };
+      }
+      const repoData = await res.json();
+      if (!repoData.permissions || !repoData.permissions.push) {
+        return {
+          ok: false,
+          message: "This token does not have write (Contents) permission on shajee.studioz."
+        };
+      }
+      return { ok: true };
     } catch {
-      return [];
+      return {
+        ok: false,
+        message: "Network error while verifying token with GitHub."
+      };
     }
   };
 
-  const saveUploadedProjects = (items) => {
+  const fetchGitHubProjectsFile = async (token) => {
+    const headers = {
+      Accept: "application/vnd.github+json"
+    };
+    if (token) {
+      headers.Authorization = `Bearer ${token}`;
+    }
+    const res = await fetch(
+      `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/contents/${PROJECTS_FILE_PATH}?ref=${GITHUB_BRANCH}&t=${Date.now()}`,
+      { headers, cache: "no-store" }
+    );
+    if (res.status === 404) {
+      return { sha: null, items: [] };
+    }
+    if (!res.ok) {
+      throw new Error(`GitHub API error (${res.status})`);
+    }
+    const data = await res.json();
+    const rawText = decodeBase64Utf8(data.content || "");
+    const parsed = rawText.trim() ? JSON.parse(rawText) : [];
+    return {
+      sha: data.sha || null,
+      items: Array.isArray(parsed) ? parsed : []
+    };
+  };
+
+  const commitProjectsToGitHub = async (updaterFn, commitMessage) => {
+    if (!isOwnerMode || !ownerToken) {
+      throw new Error("Owner authentication required.");
+    }
+    const { sha, items } = await fetchGitHubProjectsFile(ownerToken);
+    const nextItems = updaterFn(items);
+    const body = {
+      message: commitMessage,
+      content: encodeBase64Utf8(`${JSON.stringify(nextItems, null, 2)}\n`),
+      branch: GITHUB_BRANCH
+    };
+    if (sha) {
+      body.sha = sha;
+    }
+
+    const putRes = await fetch(
+      `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/contents/${PROJECTS_FILE_PATH}`,
+      {
+        method: "PUT",
+        headers: {
+          Accept: "application/vnd.github+json",
+          Authorization: `Bearer ${ownerToken}`,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify(body)
+      }
+    );
+
+    if (!putRes.ok) {
+      const errJson = await putRes.json().catch(() => ({}));
+      throw new Error(
+        errJson.message || `Failed to publish to GitHub (HTTP ${putRes.status}).`
+      );
+    }
+
+    uploadedProjects = nextItems;
+    renderUploadedProjects();
+  };
+
+  const loadPublicProjects = async () => {
     try {
-      window.localStorage.setItem(UPLOAD_STORAGE_KEY, JSON.stringify(items));
-      return true;
+      if (isOwnerMode && ownerToken) {
+        const { items } = await fetchGitHubProjectsFile(ownerToken);
+        uploadedProjects = items;
+        renderUploadedProjects();
+        return;
+      }
     } catch {
-      return false;
+      // Fall back to static projects.json
+    }
+
+    try {
+      const res = await fetch(`./${PROJECTS_FILE_PATH}?t=${Date.now()}`, {
+        cache: "no-store"
+      });
+      if (!res.ok) return;
+      const parsed = await res.json();
+      uploadedProjects = Array.isArray(parsed) ? parsed : [];
+      renderUploadedProjects();
+    } catch {
+      // Keep current list on offline/file:// preview
     }
   };
 
@@ -581,7 +734,7 @@
         return;
       }
 
-      if (file.type.startsWith("image/") && file.size <= 500 * 1024) {
+      if (file.type.startsWith("image/") && file.size <= 350 * 1024) {
         const reader = new FileReader();
         reader.onload = () =>
           resolve({
@@ -668,10 +821,14 @@
     const categoryLabel =
       CATEGORY_LABELS[project.category] || project.category || "Project";
 
+    const removeButtonMarkup = isOwnerMode
+      ? `<button type="button" class="uploaded-card-remove" data-remove-project="${escapeHtml(
+          project.id
+        )}" aria-label="Remove ${escapeHtml(project.title)}">&times;</button>`
+      : "";
+
     article.innerHTML = `
-      <button type="button" class="uploaded-card-remove" data-remove-project="${escapeHtml(
-        project.id
-      )}" aria-label="Remove ${escapeHtml(project.title)}">&times;</button>
+      ${removeButtonMarkup}
       <a class="uploaded-card-link" href="${escapeHtml(
         project.githubUrl
       )}" target="_blank" rel="noopener noreferrer">
@@ -698,7 +855,7 @@
   };
 
   const renderUploadedProjects = () => {
-    const items = loadUploadedProjects();
+    const items = uploadedProjects;
 
     if (uploadedGrid) {
       uploadedGrid.innerHTML = "";
@@ -720,10 +877,31 @@
     }
   };
 
-  const removeUploadedProject = (id) => {
-    const filtered = loadUploadedProjects().filter((item) => item.id !== id);
-    saveUploadedProjects(filtered);
+  const syncOwnerUI = () => {
+    document.querySelectorAll("[data-open-upload]").forEach((btn) => {
+      btn.hidden = !isOwnerMode;
+    });
+    document.querySelectorAll("[data-owner-logout]").forEach((btn) => {
+      btn.hidden = !isOwnerMode;
+    });
+    document.querySelectorAll("[data-open-owner-auth]").forEach((btn) => {
+      btn.textContent = isOwnerMode ? "Owner Unlocked" : "Owner";
+    });
     renderUploadedProjects();
+  };
+
+  const removeUploadedProject = async (id) => {
+    if (!isOwnerMode || !ownerToken) return;
+    const target = uploadedProjects.find((item) => item.id === id);
+    try {
+      await commitProjectsToGitHub(
+        (items) => items.filter((item) => item.id !== id),
+        `Remove project: ${target ? target.title : id}`
+      );
+      showToast("Project removed from repository. Live site updates in ~30s.");
+    } catch (err) {
+      showToast(err.message || "Could not remove project from GitHub.");
+    }
   };
 
   document.addEventListener("click", (event) => {
@@ -750,7 +928,33 @@
     }
   };
 
+  const openOwnerAuthModal = (triggerEl = null) => {
+    if (!ownerAuthModal) return;
+    lastOwnerAuthTrigger = triggerEl || document.activeElement;
+    if (ownerAuthError) ownerAuthError.textContent = "";
+    ownerAuthModal.hidden = false;
+    syncBodyScrollLock();
+    if (ownerTokenInput) ownerTokenInput.focus();
+  };
+
+  const closeOwnerAuthModal = () => {
+    if (!ownerAuthModal || ownerAuthModal.hidden) return;
+    ownerAuthModal.hidden = true;
+    syncBodyScrollLock();
+    if (
+      lastOwnerAuthTrigger &&
+      typeof lastOwnerAuthTrigger.focus === "function"
+    ) {
+      lastOwnerAuthTrigger.focus();
+      lastOwnerAuthTrigger = null;
+    }
+  };
+
   const openUploadModal = (triggerEl = null) => {
+    if (!isOwnerMode) {
+      openOwnerAuthModal(triggerEl);
+      return;
+    }
     if (!uploadModal) return;
     lastUploadTrigger = triggerEl || document.activeElement;
     if (uploadError) uploadError.textContent = "";
@@ -776,6 +980,65 @@
   document.querySelectorAll("[data-close-upload]").forEach((el) => {
     el.addEventListener("click", closeUploadModal);
   });
+
+  document.querySelectorAll("[data-open-owner-auth]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      if (isOwnerMode) {
+        openUploadModal(btn);
+      } else {
+        openOwnerAuthModal(btn);
+      }
+    });
+  });
+
+  document.querySelectorAll("[data-close-owner-auth]").forEach((el) => {
+    el.addEventListener("click", closeOwnerAuthModal);
+  });
+
+  document.querySelectorAll("[data-owner-logout]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      ownerToken = "";
+      isOwnerMode = false;
+      try {
+        window.localStorage.removeItem(OWNER_TOKEN_STORAGE_KEY);
+      } catch {
+        // Ignore storage errors
+      }
+      closeUploadModal();
+      syncOwnerUI();
+      showToast("Owner Mode locked.");
+    });
+  });
+
+  if (ownerAuthForm) {
+    ownerAuthForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      if (ownerAuthError) ownerAuthError.textContent = "";
+      const token = String(ownerTokenInput?.value || "").trim();
+
+      if (ownerAuthSubmit) ownerAuthSubmit.disabled = true;
+      const result = await verifyGitHubToken(token);
+      if (ownerAuthSubmit) ownerAuthSubmit.disabled = false;
+
+      if (!result.ok) {
+        if (ownerAuthError) ownerAuthError.textContent = result.message;
+        return;
+      }
+
+      ownerToken = token;
+      isOwnerMode = true;
+      try {
+        window.localStorage.setItem(OWNER_TOKEN_STORAGE_KEY, token);
+      } catch {
+        // Ignore storage errors
+      }
+      ownerAuthForm.reset();
+      closeOwnerAuthModal();
+      syncOwnerUI();
+      await loadPublicProjects();
+      showToast("Owner Mode unlocked! You can now upload or remove projects.");
+    });
+  }
 
   if (uploadFileInput) {
     uploadFileInput.addEventListener("change", () => {
@@ -819,6 +1082,12 @@
       event.preventDefault();
       if (uploadError) uploadError.textContent = "";
 
+      if (!isOwnerMode || !ownerToken) {
+        closeUploadModal();
+        openOwnerAuthModal();
+        return;
+      }
+
       const title = String(uploadTitleInput?.value || "").trim();
       const category = String(uploadCategoryInput?.value || "cpp");
       const description = String(uploadDescriptionInput?.value || "").trim();
@@ -849,37 +1118,74 @@
         return;
       }
 
-      const preview = await readFilePreview(file);
-      const newProject = {
-        id: `proj-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-        title,
-        category,
-        description,
-        githubUrl: normalizedGithub,
-        fileName: file.name,
-        fileSize: formatFileSize(file.size),
-        previewType: preview.previewType,
-        previewData: preview.previewData
-      };
+      const submitBtn = uploadForm.querySelector('button[type="submit"]');
+      const submitLabel = submitBtn ? submitBtn.querySelector("span") : null;
+      if (submitBtn) submitBtn.disabled = true;
+      if (submitLabel) submitLabel.textContent = "Publishing...";
 
-      const existing = loadUploadedProjects();
-      const updated = [newProject, ...existing];
-      const saved = saveUploadedProjects(updated);
-      if (!saved) {
-        // Retry without embedded preview payload if storage quota is tight
-        newProject.previewType = "file";
-        newProject.previewData = "";
-        saveUploadedProjects([newProject, ...existing]);
+      try {
+        const preview = await readFilePreview(file);
+        const newProject = {
+          id: `proj-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+          title,
+          category,
+          description,
+          githubUrl: normalizedGithub,
+          fileName: file.name,
+          fileSize: formatFileSize(file.size),
+          previewType: preview.previewType,
+          previewData: preview.previewData
+        };
+
+        await commitProjectsToGitHub(
+          (existing) => [newProject, ...existing],
+          `Add project: ${title}`
+        );
+
+        uploadForm.reset();
+        updateSelectedFileUI(null);
+        closeUploadModal();
+        showToast("Project published! All viewers will see it live in ~30 seconds.");
+      } catch (err) {
+        if (uploadError) {
+          uploadError.textContent =
+            err.message || "Failed to publish project to GitHub.";
+        }
+      } finally {
+        if (submitBtn) submitBtn.disabled = false;
+        if (submitLabel) submitLabel.textContent = "Publish Project";
       }
-
-      renderUploadedProjects();
-      uploadForm.reset();
-      updateSelectedFileUI(null);
-      closeUploadModal();
     });
   }
 
-  renderUploadedProjects();
+  const initProjectsAndOwnerState = async () => {
+    syncOwnerUI();
+    await loadPublicProjects();
+
+    try {
+      const savedToken = window.localStorage.getItem(OWNER_TOKEN_STORAGE_KEY);
+      if (savedToken) {
+        const check = await verifyGitHubToken(savedToken);
+        if (check.ok) {
+          ownerToken = savedToken;
+          isOwnerMode = true;
+          syncOwnerUI();
+          await loadPublicProjects();
+        } else {
+          window.localStorage.removeItem(OWNER_TOKEN_STORAGE_KEY);
+        }
+      }
+    } catch {
+      // Ignore storage/network errors
+    }
+
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("owner") === "1" && !isOwnerMode) {
+      openOwnerAuthModal();
+    }
+  };
+
+  initProjectsAndOwnerState();
 
   const modalTag = document.getElementById("modal-tag");
   const modalTitle = document.getElementById("modal-title");
@@ -933,7 +1239,16 @@
     if (event.key === "Escape") {
       closeProjectModal();
       closeUploadModal();
+      closeOwnerAuthModal();
       closeMobileDrawer(true);
+    }
+    if ((event.ctrlKey || event.metaKey) && event.shiftKey && event.key.toLowerCase() === "o") {
+      event.preventDefault();
+      if (isOwnerMode) {
+        openUploadModal();
+      } else {
+        openOwnerAuthModal();
+      }
     }
   });
 

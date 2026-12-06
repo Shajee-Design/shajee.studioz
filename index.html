@@ -208,12 +208,17 @@
               <span class="eyebrow-dot" aria-hidden="true"></span>
               <span>Your Projects &amp; GitHub Repositories</span>
             </div>
-            <button type="button" class="upload-trigger-btn" data-open-upload>
-              <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                <path d="M8 10.5V2.5M8 2.5L5 5.5M8 2.5L11 5.5M3 11.5V12.5C3 13.0523 3.44772 13.5 4 13.5H12C12.5523 13.5 13 13.0523 13 12.5V11.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-              </svg>
-              <span>Upload Project</span>
-            </button>
+            <div class="owner-toolbar-actions">
+              <button type="button" class="upload-trigger-btn" data-open-upload hidden>
+                <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <path d="M8 10.5V2.5M8 2.5L5 5.5M8 2.5L11 5.5M3 11.5V12.5C3 13.0523 3.44772 13.5 4 13.5H12C12.5523 13.5 13 13.0523 13 12.5V11.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                <span>Upload Project</span>
+              </button>
+              <button type="button" class="owner-logout-btn" data-owner-logout hidden>
+                <span>Lock Owner Mode</span>
+              </button>
+            </div>
           </div>
 
           <div class="uploaded-projects-grid" id="uploaded-projects-grid" hidden></div>
@@ -545,6 +550,7 @@
             <p>&copy; <span id="year"></span> Muhammad Shajee. All rights reserved.</p>
             <div class="footer-bottom-right">
               <span>Free Consultation &middot; 24h Response</span>
+              <button type="button" class="owner-access-link" data-open-owner-auth>Owner</button>
               <a href="#top" class="back-to-top">Back to Top &uarr;</a>
             </div>
           </div>
@@ -627,6 +633,41 @@
           <p class="upload-error" id="upload-error" role="alert"></p>
           <button type="submit" class="cta-pill">
             <span>Publish Project</span>
+            <span class="cta-circle" aria-hidden="true">
+              <svg viewBox="0 0 16 16" fill="none">
+                <path d="M4.5 11.5L11.5 4.5M11.5 4.5H6M11.5 4.5V10" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Owner Authentication Modal -->
+  <div class="project-modal" id="owner-auth-modal" hidden>
+    <div class="project-modal-backdrop" data-close-owner-auth></div>
+    <div class="project-modal-dialog upload-modal-dialog owner-auth-dialog" role="dialog" aria-modal="true" aria-labelledby="owner-auth-title">
+      <button type="button" class="modal-close" data-close-owner-auth aria-label="Close owner login">&times;</button>
+      <div class="eyebrow">
+        <span class="eyebrow-dot" aria-hidden="true"></span>
+        <span>Owner Only</span>
+      </div>
+      <h3 id="owner-auth-title">Unlock Owner Mode</h3>
+      <p>Sign in with your GitHub Personal Access Token for <strong>Shajee-Design/shajee.studioz</strong>. Published projects are saved to your repository so every viewer with the website link sees them.</p>
+
+      <form class="upload-form" id="owner-auth-form">
+        <label>
+          <span>GitHub Personal Access Token</span>
+          <input type="password" id="owner-token-input" name="token" placeholder="github_pat_... or ghp_..." autocomplete="off" required />
+        </label>
+        <p class="owner-auth-hint">
+          Create a fine-grained token on GitHub with <strong>Contents: Read &amp; Write</strong> access to <code>shajee.studioz</code>. Your token stays only in this browser.
+        </p>
+        <div class="upload-form-footer">
+          <p class="upload-error" id="owner-auth-error" role="alert"></p>
+          <button type="submit" class="cta-pill" id="owner-auth-submit">
+            <span>Unlock Uploads</span>
             <span class="cta-circle" aria-hidden="true">
               <svg viewBox="0 0 16 16" fill="none">
                 <path d="M4.5 11.5L11.5 4.5M11.5 4.5H6M11.5 4.5V10" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
