@@ -589,44 +589,17 @@
         <span>Add to Portfolio</span>
       </div>
       <h3 id="upload-modal-title">Upload Project</h3>
-      <p>Attach your project file and link its GitHub repository. Clicking the uploaded project card opens the GitHub repo directly for viewers.</p>
+      <p>Enter your project name and GitHub repository link. Clicking the project card opens your GitHub repository directly for all viewers.</p>
 
       <form class="upload-form" id="upload-project-form">
-        <div class="form-row">
-          <label>
-            <span>Project Title</span>
-            <input type="text" id="upload-title" name="title" placeholder="e.g. Student Grade Manager" required />
-          </label>
-          <label>
-            <span>Category / Language</span>
-            <select id="upload-category" name="category">
-              <option value="cpp">C++</option>
-              <option value="python">Python</option>
-              <option value="web-design">Web Design</option>
-              <option value="web-dev">Web Development</option>
-            </select>
-          </label>
-        </div>
-
         <label>
-          <span>GitHub Repository URL</span>
-          <input type="url" id="upload-github" name="githubUrl" placeholder="https://github.com/username/project-repo" required />
+          <span>Project Name</span>
+          <input type="text" id="upload-title" name="title" placeholder="e.g. Student Grade Manager" required />
         </label>
 
-        <div class="upload-dropzone" id="upload-dropzone">
-          <input type="file" id="upload-file-input" name="projectFile" class="upload-file-input" required />
-          <div class="upload-dropzone-content">
-            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <path d="M12 16V4M12 4L7.5 8.5M12 4L16.5 8.5M4 17V18.5C4 19.6046 4.89543 20.5 6 20.5H18C19.1046 20.5 20 19.6046 20 18.5V17" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
-            <strong id="upload-file-label">Choose a project file or drag &amp; drop</strong>
-            <span id="upload-file-meta">Supports .cpp, .py, .html, .js, .zip, .pdf, screenshots &amp; more</span>
-          </div>
-        </div>
-
         <label>
-          <span>Short Description</span>
-          <textarea id="upload-description" name="description" rows="2" placeholder="Briefly describe what this project builds or solves..." required></textarea>
+          <span>GitHub Repository Link</span>
+          <input type="url" id="upload-github" name="githubUrl" placeholder="https://github.com/username/project-repo" required />
         </label>
 
         <div class="upload-form-footer">

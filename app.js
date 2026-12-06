@@ -515,13 +515,7 @@
   const uploadedGrid = document.getElementById("uploaded-projects-grid");
   const uploadForm = document.getElementById("upload-project-form");
   const uploadTitleInput = document.getElementById("upload-title");
-  const uploadCategoryInput = document.getElementById("upload-category");
   const uploadGithubInput = document.getElementById("upload-github");
-  const uploadDescriptionInput = document.getElementById("upload-description");
-  const uploadFileInput = document.getElementById("upload-file-input");
-  const uploadDropzone = document.getElementById("upload-dropzone");
-  const uploadFileLabel = document.getElementById("upload-file-label");
-  const uploadFileMeta = document.getElementById("upload-file-meta");
   const uploadError = document.getElementById("upload-error");
 
   const ownerAuthForm = document.getElementById("owner-auth-form");
@@ -531,7 +525,6 @@
 
   let lastUploadTrigger = null;
   let lastOwnerAuthTrigger = null;
-  let pendingFile = null;
   let uploadedProjects = [];
   let ownerToken = "";
   let isOwnerMode = false;
@@ -735,79 +728,26 @@
     }
   };
 
-  const readFilePreview = (file) =>
-    new Promise((resolve) => {
-      if (!file) {
-        resolve({ previewType: "file", previewData: "" });
-        return;
-      }
-
-      if (file.type.startsWith("image/") && file.size <= 350 * 1024) {
-        const reader = new FileReader();
-        reader.onload = () =>
-          resolve({
-            previewType: "image",
-            previewData: typeof reader.result === "string" ? reader.result : ""
-          });
-        reader.onerror = () => resolve({ previewType: "file", previewData: "" });
-        reader.readAsDataURL(file);
-        return;
-      }
-
-      const codeExtPattern = /\.(cpp|cc|c|h|hpp|py|js|ts|jsx|tsx|html|css|java|json|md|txt)$/i;
-      if (codeExtPattern.test(file.name) && file.size <= 512 * 1024) {
-        file
-          .text()
-          .then((text) => {
-            const snippet = text
-              .split(/\r?\n/)
-              .slice(0, 6)
-              .join("\n")
-              .slice(0, 360);
-            resolve({ previewType: "code", previewData: snippet });
-          })
-          .catch(() => resolve({ previewType: "file", previewData: "" }));
-        return;
-      }
-
-      resolve({ previewType: "file", previewData: "" });
-    });
+  const extractGitHubRepoPath = (rawUrl) => {
+    try {
+      const parsed = new URL(rawUrl);
+      return parsed.pathname.replace(/^\/+|\/+$/g, "") || "GitHub Repository";
+    } catch {
+      return "GitHub Repository";
+    }
+  };
 
   const buildPreviewMarkup = (project) => {
-    const extMatch = String(project.fileName || "").match(/\.([a-z0-9]+)$/i);
-    const ext = extMatch ? extMatch[1].toUpperCase() : "FILE";
-
-    if (project.previewType === "image" && project.previewData) {
-      return `<img class="uploaded-image-preview" src="${escapeHtml(
-        project.previewData
-      )}" alt="${escapeHtml(project.title)} preview" />`;
-    }
-
-    if (project.previewType === "code" && project.previewData) {
-      return `
-        <span class="preview-watermark preview-watermark--code">${escapeHtml(ext)}</span>
-        <div class="mockup-terminal">
-          <div class="terminal-bar">
-            <span class="terminal-dots"><i></i><i></i><i></i></span>
-            <span>${escapeHtml(project.fileName)}</span>
-          </div>
-          <pre class="terminal-code"><code>${escapeHtml(project.previewData)}</code></pre>
-          <div class="terminal-foot">
-            <span>${escapeHtml(project.fileSize)}</span>
-            <span>GitHub Repo &nearr;</span>
-          </div>
-        </div>
-      `;
-    }
+    const repoPath = extractGitHubRepoPath(project.githubUrl);
 
     return `
-      <span class="preview-watermark preview-watermark--code">${escapeHtml(ext)}</span>
+      <span class="preview-watermark preview-watermark--code">GITHUB</span>
       <div class="mockup-file-card">
         <div class="mockup-file-head">
-          <span class="mockup-file-ext">${escapeHtml(ext)}</span>
-          <span class="mockup-file-size">${escapeHtml(project.fileSize)}</span>
+          <span class="mockup-file-ext">GITHUB</span>
+          <span class="mockup-file-size">Public Repo</span>
         </div>
-        <div class="mockup-file-name">${escapeHtml(project.fileName)}</div>
+        <div class="mockup-file-name">${escapeHtml(repoPath)}</div>
         <span class="mockup-file-cta">Open GitHub Repository &nearr;</span>
       </div>
     `;
@@ -816,18 +756,8 @@
   const createUploadedCard = (project) => {
     const article = document.createElement("article");
     article.className = "project-card uploaded-project-card is-visible";
-    article.dataset.category = project.category || "cpp";
+    article.dataset.category = project.category || "web-dev";
     article.dataset.uploadedId = project.id;
-
-    const previewTone =
-      project.category === "python"
-        ? "project-preview--code-py"
-        : project.category === "cpp"
-        ? "project-preview--code-cpp"
-        : "project-preview--uploaded";
-
-    const categoryLabel =
-      CATEGORY_LABELS[project.category] || project.category || "Project";
 
     const removeButtonMarkup = isOwnerMode
       ? `<button type="button" class="uploaded-card-remove" data-remove-project="${escapeHtml(
@@ -835,19 +765,22 @@
         )}" aria-label="Remove ${escapeHtml(project.title)}">&times;</button>`
       : "";
 
+    const descriptionMarkup = project.description
+      ? `<p>${escapeHtml(project.description)}</p>`
+      : `<p>Explore the source code, documentation, and files on GitHub.</p>`;
+
     article.innerHTML = `
       ${removeButtonMarkup}
       <a class="uploaded-card-link" href="${escapeHtml(
         project.githubUrl
       )}" target="_blank" rel="noopener noreferrer">
-        <div class="project-preview ${previewTone}">
+        <div class="project-preview project-preview--uploaded">
           ${buildPreviewMarkup(project)}
         </div>
         <div class="project-meta">
           <h3>${escapeHtml(project.title)}</h3>
-          <p>${escapeHtml(project.description)}</p>
+          ${descriptionMarkup}
           <div class="project-tags">
-            <span class="tag-pill">${escapeHtml(categoryLabel)}</span>
             <span class="github-pill">
               <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
                 <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.65 7.65 0 0 1 2-.27c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/>
@@ -926,22 +859,6 @@
     event.stopPropagation();
     removeUploadedProject(removeBtn.dataset.removeProject);
   });
-
-  const updateSelectedFileUI = (file) => {
-    pendingFile = file || null;
-    if (!uploadDropzone || !uploadFileLabel || !uploadFileMeta) return;
-
-    if (file) {
-      uploadDropzone.classList.add("has-file");
-      uploadFileLabel.textContent = file.name;
-      uploadFileMeta.textContent = `Ready (${formatFileSize(file.size)})`;
-    } else {
-      uploadDropzone.classList.remove("has-file");
-      uploadFileLabel.textContent = "Choose a project file or drag & drop";
-      uploadFileMeta.textContent =
-        "Supports .cpp, .py, .html, .js, .zip, .pdf, screenshots & more";
-    }
-  };
 
   const openOwnerAuthModal = (triggerEl = null) => {
     if (!ownerAuthModal) return;
@@ -1062,43 +979,6 @@
     });
   }
 
-  if (uploadFileInput) {
-    uploadFileInput.addEventListener("change", () => {
-      updateSelectedFileUI(uploadFileInput.files && uploadFileInput.files[0]);
-    });
-  }
-
-  if (uploadDropzone) {
-    uploadDropzone.addEventListener("dragover", (event) => {
-      event.preventDefault();
-      uploadDropzone.classList.add("is-dragover");
-    });
-
-    uploadDropzone.addEventListener("dragleave", () => {
-      uploadDropzone.classList.remove("is-dragover");
-    });
-
-    uploadDropzone.addEventListener("drop", (event) => {
-      event.preventDefault();
-      uploadDropzone.classList.remove("is-dragover");
-      const file =
-        event.dataTransfer &&
-        event.dataTransfer.files &&
-        event.dataTransfer.files[0];
-      if (!file) return;
-      if (uploadFileInput && typeof DataTransfer !== "undefined") {
-        try {
-          const dt = new DataTransfer();
-          dt.items.add(file);
-          uploadFileInput.files = dt.files;
-        } catch {
-          // Fallback uses pendingFile directly
-        }
-      }
-      updateSelectedFileUI(file);
-    });
-  }
-
   if (uploadForm) {
     uploadForm.addEventListener("submit", async (event) => {
       event.preventDefault();
@@ -1111,16 +991,11 @@
       }
 
       const title = String(uploadTitleInput?.value || "").trim();
-      const category = String(uploadCategoryInput?.value || "cpp");
-      const description = String(uploadDescriptionInput?.value || "").trim();
       const normalizedGithub = normalizeGitHubUrl(uploadGithubInput?.value);
-      const file =
-        pendingFile ||
-        (uploadFileInput && uploadFileInput.files && uploadFileInput.files[0]);
 
-      if (!title || !description) {
+      if (!title) {
         if (uploadError) {
-          uploadError.textContent = "Please fill in the project title and description.";
+          uploadError.textContent = "Please enter the project name.";
         }
         return;
       }
@@ -1133,30 +1008,16 @@
         return;
       }
 
-      if (!file) {
-        if (uploadError) {
-          uploadError.textContent = "Please choose a project file to upload.";
-        }
-        return;
-      }
-
       const submitBtn = uploadForm.querySelector('button[type="submit"]');
       const submitLabel = submitBtn ? submitBtn.querySelector("span") : null;
       if (submitBtn) submitBtn.disabled = true;
       if (submitLabel) submitLabel.textContent = "Publishing...";
 
       try {
-        const preview = await readFilePreview(file);
         const newProject = {
           id: `proj-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
           title,
-          category,
-          description,
-          githubUrl: normalizedGithub,
-          fileName: file.name,
-          fileSize: formatFileSize(file.size),
-          previewType: preview.previewType,
-          previewData: preview.previewData
+          githubUrl: normalizedGithub
         };
 
         await commitProjectsToGitHub(
@@ -1165,7 +1026,6 @@
         );
 
         uploadForm.reset();
-        updateSelectedFileUI(null);
         closeUploadModal();
         showToast("Project published! All viewers will see it live in ~30 seconds.");
       } catch (err) {
