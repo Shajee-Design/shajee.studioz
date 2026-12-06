@@ -693,6 +693,14 @@
 
     if (!putRes.ok) {
       const errJson = await putRes.json().catch(() => ({}));
+      if (
+        putRes.status === 403 &&
+        /resource not accessible/i.test(errJson.message || "")
+      ) {
+        throw new Error(
+          "This token lacks write access to shajee.studioz. Click 'Switch Token' and use a Classic token (ghp_...) with the 'repo' scope checked."
+        );
+      }
       throw new Error(
         errJson.message || `Failed to publish to GitHub (HTTP ${putRes.status}).`
       );
@@ -881,7 +889,14 @@
     document.querySelectorAll("[data-open-upload]").forEach((btn) => {
       btn.hidden = !isOwnerMode;
     });
-    document.querySelectorAll("[data-owner-logout]").forEach((btn) => {
+    document.querySelectorAll("[data-switch-token]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      closeUploadModal();
+      openOwnerAuthModal(btn);
+    });
+  });
+
+  document.querySelectorAll("[data-owner-logout]").forEach((btn) => {
       btn.hidden = !isOwnerMode;
     });
     document.querySelectorAll("[data-open-owner-auth]").forEach((btn) => {
@@ -993,6 +1008,13 @@
 
   document.querySelectorAll("[data-close-owner-auth]").forEach((el) => {
     el.addEventListener("click", closeOwnerAuthModal);
+  });
+
+  document.querySelectorAll("[data-switch-token]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      closeUploadModal();
+      openOwnerAuthModal(btn);
+    });
   });
 
   document.querySelectorAll("[data-owner-logout]").forEach((btn) => {

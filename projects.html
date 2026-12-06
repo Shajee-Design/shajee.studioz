@@ -456,14 +456,17 @@
 
         <div class="upload-form-footer">
           <p class="upload-error" id="upload-error" role="alert"></p>
-          <button type="submit" class="cta-pill">
-            <span>Publish Project</span>
-            <span class="cta-circle" aria-hidden="true">
-              <svg viewBox="0 0 16 16" fill="none">
-                <path d="M4.5 11.5L11.5 4.5M11.5 4.5H6M11.5 4.5V10" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
-              </svg>
-            </span>
-          </button>
+          <div class="owner-toolbar-actions">
+            <button type="button" class="owner-logout-btn" data-switch-token>Switch Token</button>
+            <button type="submit" class="cta-pill">
+              <span>Publish Project</span>
+              <span class="cta-circle" aria-hidden="true">
+                <svg viewBox="0 0 16 16" fill="none">
+                  <path d="M4.5 11.5L11.5 4.5M11.5 4.5H6M11.5 4.5V10" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </span>
+            </button>
+          </div>
         </div>
       </form>
     </div>
@@ -487,7 +490,7 @@
           <input type="password" id="owner-token-input" name="token" placeholder="github_pat_... or ghp_..." autocomplete="off" required />
         </label>
         <p class="owner-auth-hint">
-          Create a fine-grained token on GitHub with <strong>Contents: Read &amp; Write</strong> access to <code>shajee.studioz</code>. Your token stays only in this browser.
+          Recommended: create a <strong>Classic token</strong> on GitHub with the <strong>repo</strong> scope checked (or a fine-grained token with <strong>Contents: Read &amp; Write</strong> on <code>shajee.studioz</code>). Your token stays only in this browser.
         </p>
         <div class="upload-form-footer">
           <p class="upload-error" id="owner-auth-error" role="alert"></p>
