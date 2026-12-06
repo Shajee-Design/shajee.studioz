@@ -2,7 +2,8 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b0604" />
   <title>Shajee.studio — Muhammad Shajee | Web Developer &amp; UI/UX Designer</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -33,16 +34,57 @@
         <a href="#testimonials" class="nav-pill" data-section="testimonials">Testimonials</a>
       </nav>
 
-      <a href="#contact" class="cta-pill cta-pill--sm">
-        <span>Start a Project</span>
-        <span class="cta-circle" aria-hidden="true">
-          <svg viewBox="0 0 16 16" fill="none">
-            <path d="M4.5 11.5L11.5 4.5M11.5 4.5H6M11.5 4.5V10" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-        </span>
-      </a>
+      <div class="header-actions">
+        <a href="#contact" class="cta-pill cta-pill--sm header-cta">
+          <span>Start a Project</span>
+          <span class="cta-circle" aria-hidden="true">
+            <svg viewBox="0 0 16 16" fill="none">
+              <path d="M4.5 11.5L11.5 4.5M11.5 4.5H6M11.5 4.5V10" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </span>
+        </a>
+
+        <button
+          type="button"
+          class="mobile-menu-btn"
+          id="mobile-menu-btn"
+          aria-label="Open navigation menu"
+          aria-expanded="false"
+          aria-controls="mobile-nav-drawer"
+        >
+          <span class="menu-bars" aria-hidden="true">
+            <span></span>
+            <span></span>
+          </span>
+        </button>
+      </div>
     </div>
   </header>
+
+  <!-- Mobile Navigation Drawer -->
+  <div class="mobile-drawer" id="mobile-nav-drawer" hidden aria-hidden="true">
+    <div class="mobile-drawer-backdrop" data-close-drawer></div>
+    <nav class="mobile-drawer-panel" aria-label="Mobile navigation">
+      <div class="mobile-drawer-links">
+        <a href="#about" class="mobile-nav-link" data-section="about" data-close-drawer>About</a>
+        <a href="projects.html" class="mobile-nav-link" data-close-drawer>Projects</a>
+        <a href="#services" class="mobile-nav-link" data-section="services" data-close-drawer>Services</a>
+        <a href="#testimonials" class="mobile-nav-link" data-section="testimonials" data-close-drawer>Testimonials</a>
+        <a href="#contact" class="mobile-nav-link" data-section="contact" data-close-drawer>Contact</a>
+      </div>
+      <div class="mobile-drawer-footer">
+        <a href="#contact" class="cta-pill mobile-drawer-cta" data-close-drawer>
+          <span>Start a Project</span>
+          <span class="cta-circle" aria-hidden="true">
+            <svg viewBox="0 0 16 16" fill="none">
+              <path d="M4.5 11.5L11.5 4.5M11.5 4.5H6M11.5 4.5V10" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </span>
+        </a>
+        <p class="mobile-drawer-note">Free consultation &middot; 24h response</p>
+      </div>
+    </nav>
+  </div>
 
   <main>
     <!-- Hero Scroll Stage: pins hero UI while scrubbing all 96 background frames -->
@@ -80,31 +122,6 @@
                 </a>
               </div>
             </div>
-
-            <!-- Bottom-Right Client Satisfaction Glass Card -->
-            <aside class="satisfaction-card" aria-label="Client satisfaction">
-              <div class="satisfaction-top">
-                <div class="avatar-stack" aria-hidden="true">
-                  <span class="avatar-dot avatar-dot--1">AK</span>
-                  <span class="avatar-dot avatar-dot--2">MR</span>
-                  <span class="avatar-dot avatar-dot--3">SL</span>
-                  <span class="avatar-dot avatar-dot--4">JT</span>
-                  <span class="avatar-dot avatar-dot--5">ND</span>
-                </div>
-                <a href="#testimonials" class="card-arrow-btn" aria-label="Read client testimonials">
-                  <svg viewBox="0 0 16 16" fill="none">
-                    <path d="M4.5 11.5L11.5 4.5M11.5 4.5H6M11.5 4.5V10" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
-                  </svg>
-                </a>
-              </div>
-              <p class="satisfaction-quote">
-                99.6% Of My Clients Are Satisfied — Be One Of Them Today.
-              </p>
-              <div class="satisfaction-tags">
-                <span class="glass-tag">Free Consultation</span>
-                <span class="glass-tag">24h Response</span>
-              </div>
-            </aside>
           </div>
         </div>
 
@@ -181,26 +198,26 @@
             </div>
           </div>
         </div>
-
-        <!-- Client Logos Row -->
-        <div class="container logos-wrap reveal" aria-label="Clients worked with">
-          <div class="logos-row">
-            <span class="client-logo client-logo--italic">Blistex</span>
-            <span class="client-logo client-logo--crest">
-              <span class="crest-badge">D</span>
-              <span>DIXIE<br /><small>DOWNS</small></span>
-            </span>
-            <span class="client-logo client-logo--bold">rogue<span class="logo-accent">.</span></span>
-            <span class="client-logo client-logo--serif">Perfect</span>
-            <span class="client-logo client-logo--tech">&#9670; CD.PET</span>
-            <span class="client-logo client-logo--wide">Trava</span>
-          </div>
-        </div>
       </section>
 
       <!-- Selected Work / Projects Section -->
       <section class="section projects-section" id="projects">
         <div class="container">
+          <div class="projects-toolbar reveal">
+            <div class="eyebrow">
+              <span class="eyebrow-dot" aria-hidden="true"></span>
+              <span>Your Projects &amp; GitHub Repositories</span>
+            </div>
+            <button type="button" class="upload-trigger-btn" data-open-upload>
+              <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path d="M8 10.5V2.5M8 2.5L5 5.5M8 2.5L11 5.5M3 11.5V12.5C3 13.0523 3.44772 13.5 4 13.5H12C12.5523 13.5 13 13.0523 13 12.5V11.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              <span>Upload Project</span>
+            </button>
+          </div>
+
+          <div class="uploaded-projects-grid" id="uploaded-projects-grid" hidden></div>
+
           <div class="projects-masonry">
             <!-- Left Column -->
             <div class="projects-col projects-col--left">
@@ -553,6 +570,71 @@
           </svg>
         </span>
       </a>
+    </div>
+  </div>
+
+  <!-- Upload Project Modal -->
+  <div class="project-modal" id="upload-project-modal" hidden>
+    <div class="project-modal-backdrop" data-close-upload></div>
+    <div class="project-modal-dialog upload-modal-dialog" role="dialog" aria-modal="true" aria-labelledby="upload-modal-title">
+      <button type="button" class="modal-close" data-close-upload aria-label="Close upload dialog">&times;</button>
+      <div class="eyebrow">
+        <span class="eyebrow-dot" aria-hidden="true"></span>
+        <span>Add to Portfolio</span>
+      </div>
+      <h3 id="upload-modal-title">Upload Project</h3>
+      <p>Attach your project file and link its GitHub repository. Clicking the uploaded project card opens the GitHub repo directly for viewers.</p>
+
+      <form class="upload-form" id="upload-project-form">
+        <div class="form-row">
+          <label>
+            <span>Project Title</span>
+            <input type="text" id="upload-title" name="title" placeholder="e.g. Student Grade Manager" required />
+          </label>
+          <label>
+            <span>Category / Language</span>
+            <select id="upload-category" name="category">
+              <option value="cpp">C++</option>
+              <option value="python">Python</option>
+              <option value="web-design">Web Design</option>
+              <option value="web-dev">Web Development</option>
+            </select>
+          </label>
+        </div>
+
+        <label>
+          <span>GitHub Repository URL</span>
+          <input type="url" id="upload-github" name="githubUrl" placeholder="https://github.com/username/project-repo" required />
+        </label>
+
+        <div class="upload-dropzone" id="upload-dropzone">
+          <input type="file" id="upload-file-input" name="projectFile" class="upload-file-input" required />
+          <div class="upload-dropzone-content">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M12 16V4M12 4L7.5 8.5M12 4L16.5 8.5M4 17V18.5C4 19.6046 4.89543 20.5 6 20.5H18C19.1046 20.5 20 19.6046 20 18.5V17" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <strong id="upload-file-label">Choose a project file or drag &amp; drop</strong>
+            <span id="upload-file-meta">Supports .cpp, .py, .html, .js, .zip, .pdf, screenshots &amp; more</span>
+          </div>
+        </div>
+
+        <label>
+          <span>Short Description</span>
+          <textarea id="upload-description" name="description" rows="2" placeholder="Briefly describe what this project builds or solves..." required></textarea>
+        </label>
+
+        <div class="upload-form-footer">
+          <p class="upload-error" id="upload-error" role="alert"></p>
+          <button type="submit" class="cta-pill">
+            <span>Publish Project</span>
+            <span class="cta-circle" aria-hidden="true">
+              <svg viewBox="0 0 16 16" fill="none">
+                <path d="M4.5 11.5L11.5 4.5M11.5 4.5H6M11.5 4.5V10" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </span>
+          </button>
+        </div>
+      </form>
     </div>
   </div>
 

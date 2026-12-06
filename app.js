@@ -15,6 +15,10 @@
   const prefersReducedMotion = window.matchMedia(
     "(prefers-reduced-motion: reduce)"
   ).matches;
+  const saveData = Boolean(
+    navigator.connection && navigator.connection.saveData
+  );
+  const isMobileViewport = () => window.innerWidth <= 860;
 
   /* =========================================================
      1. 96-Frame Scroll-Driven Portrait Background
@@ -30,6 +34,7 @@
     let rafId = null;
     let viewportWidth = 0;
     let viewportHeight = 0;
+    let isBgHidden = false;
 
     const getFrameUrl = (index) => {
       const number = String(index + 1).padStart(4, "0");
@@ -79,7 +84,8 @@
     };
 
     const resizeCanvas = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const mobile = isMobileViewport();
+      const dpr = Math.min(window.devicePixelRatio || 1, mobile ? 1.5 : 2);
       viewportWidth = window.innerWidth;
       viewportHeight = window.innerHeight;
 
@@ -88,14 +94,14 @@
 
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.imageSmoothingEnabled = true;
-      ctx.imageSmoothingQuality = "high";
+      ctx.imageSmoothingQuality = mobile ? "medium" : "high";
 
       lastDrawnIndex = -1;
       renderFrame(Math.round(currentProgress * (FRAME_COUNT - 1)));
     };
 
     const computeScrollProgress = () => {
-      const maxScroll = heroStage.offsetHeight - viewportHeight;
+      const maxScroll = heroStage.offsetHeight - window.innerHeight;
       if (maxScroll <= 0) return 0;
       const scrolled = window.scrollY - heroStage.offsetTop;
       return Math.max(0, Math.min(1, scrolled / maxScroll));
@@ -103,9 +109,9 @@
 
     const updateBackgroundVisibility = () => {
       if (!bgSequence) return;
-      const fadeStart = heroStage.offsetHeight - viewportHeight * 0.25;
-      const hidden = window.scrollY > fadeStart + viewportHeight * 0.75;
-      bgSequence.style.opacity = hidden ? "0" : "1";
+      const fadeStart = heroStage.offsetHeight - window.innerHeight * 0.25;
+      isBgHidden = window.scrollY > fadeStart + window.innerHeight * 0.75;
+      bgSequence.style.opacity = isBgHidden ? "0" : "1";
     };
 
     const tick = (timestamp) => {
@@ -124,8 +130,10 @@
         currentProgress = targetProgress;
       }
 
-      const frameIndex = Math.round(currentProgress * (FRAME_COUNT - 1));
-      renderFrame(frameIndex);
+      if (!isBgHidden) {
+        const frameIndex = Math.round(currentProgress * (FRAME_COUNT - 1));
+        renderFrame(frameIndex);
+      }
 
       if (currentProgress !== targetProgress) {
         rafId = window.requestAnimationFrame(tick);
@@ -141,32 +149,73 @@
       }
     };
 
-    const loadFrame = (index) => {
-      const img = new Image();
-      img.decoding = "async";
-      img.src = getFrameUrl(index);
-      frames[index] = img;
+    const loadFrame = (index) =>
+      new Promise((resolve) => {
+        const img = new Image();
+        img.decoding = "async";
+        frames[index] = img;
 
-      const markReady = () => {
-        loaded[index] = true;
-        const activeIndex = Math.round(currentProgress * (FRAME_COUNT - 1));
-        if (
-          lastDrawnIndex === -1 ||
-          index === activeIndex ||
-          Math.abs(index - activeIndex) < Math.abs(lastDrawnIndex - activeIndex)
-        ) {
-          lastDrawnIndex = -1;
-          renderFrame(activeIndex);
+        const markReady = () => {
+          loaded[index] = true;
+          const activeIndex = Math.round(currentProgress * (FRAME_COUNT - 1));
+          if (
+            !isBgHidden &&
+            (lastDrawnIndex === -1 ||
+              index === activeIndex ||
+              Math.abs(index - activeIndex) <
+                Math.abs(lastDrawnIndex - activeIndex))
+          ) {
+            lastDrawnIndex = -1;
+            renderFrame(activeIndex);
+          }
+          resolve();
+        };
+
+        img.onload = () => {
+          if (typeof img.decode === "function") {
+            img.decode().then(markReady).catch(markReady);
+          } else {
+            markReady();
+          }
+        };
+
+        img.onerror = () => resolve();
+        img.src = getFrameUrl(index);
+      });
+
+    // Build a keyframe-first load order so scrubbing feels responsive immediately
+    const buildProgressiveOrder = (strideLimit = 1) => {
+      const order = [];
+      const seen = new Set([0]);
+      for (const step of [8, 4, 2, 1]) {
+        if (step < strideLimit) continue;
+        for (let i = step; i < FRAME_COUNT; i += step) {
+          if (!seen.has(i)) {
+            seen.add(i);
+            order.push(i);
+          }
         }
+      }
+      return order;
+    };
+
+    const startProgressiveLoading = () => {
+      if (prefersReducedMotion) return;
+
+      const strideLimit = saveData ? 4 : 1;
+      const queue = buildProgressiveOrder(strideLimit);
+      const concurrency = isMobileViewport() ? 4 : 8;
+      let cursor = 0;
+
+      const runNext = () => {
+        if (cursor >= queue.length) return;
+        const index = queue[cursor++];
+        loadFrame(index).then(runNext);
       };
 
-      img.onload = () => {
-        if (typeof img.decode === "function") {
-          img.decode().then(markReady).catch(markReady);
-        } else {
-          markReady();
-        }
-      };
+      for (let i = 0; i < Math.min(concurrency, queue.length); i++) {
+        runNext();
+      }
     };
 
     resizeCanvas();
@@ -174,10 +223,7 @@
     currentProgress = targetProgress;
     updateBackgroundVisibility();
 
-    loadFrame(0);
-    for (let i = 1; i < FRAME_COUNT; i++) {
-      loadFrame(i);
-    }
+    loadFrame(0).then(startProgressiveLoading);
 
     window.addEventListener(
       "scroll",
@@ -190,7 +236,15 @@
     );
 
     window.addEventListener("resize", () => {
-      resizeCanvas();
+      const nextWidth = window.innerWidth;
+      const nextHeight = window.innerHeight;
+      // Ignore small height-only shifts caused by mobile URL bar collapse/expand
+      if (
+        nextWidth !== viewportWidth ||
+        Math.abs(nextHeight - viewportHeight) > 120
+      ) {
+        resizeCanvas();
+      }
       targetProgress = computeScrollProgress();
       updateBackgroundVisibility();
       scheduleRender();
@@ -198,16 +252,101 @@
   }
 
   /* =========================================================
-     2. Header State, Scroll Cue & Active Pill Navigation
+     2. Header State, Scroll Cue, Active Nav & Mobile Drawer
      ========================================================= */
   const navPills = Array.from(document.querySelectorAll(".nav-pill"));
+  const mobileNavLinks = Array.from(
+    document.querySelectorAll(".mobile-nav-link[data-section]")
+  );
   const sections = navPills
     .map((pill) => document.getElementById(pill.dataset.section))
     .filter(Boolean);
 
+  const mobileMenuBtn = document.getElementById("mobile-menu-btn");
+  const mobileDrawer = document.getElementById("mobile-nav-drawer");
+  const modal = document.getElementById("project-modal");
+  const uploadModal = document.getElementById("upload-project-modal");
+  let drawerCloseTimer = null;
+
+  const syncBodyScrollLock = () => {
+    const drawerOpen = Boolean(
+      mobileDrawer &&
+        !mobileDrawer.hidden &&
+        mobileDrawer.getAttribute("aria-hidden") === "false"
+    );
+    const modalOpen = Boolean(modal && !modal.hidden);
+    const uploadOpen = Boolean(uploadModal && !uploadModal.hidden);
+    document.body.style.overflow =
+      drawerOpen || modalOpen || uploadOpen ? "hidden" : "";
+  };
+
+  const openMobileDrawer = () => {
+    if (!mobileDrawer || !mobileMenuBtn) return;
+    if (drawerCloseTimer) {
+      window.clearTimeout(drawerCloseTimer);
+      drawerCloseTimer = null;
+    }
+    mobileDrawer.hidden = false;
+    mobileDrawer.style.pointerEvents = "";
+    mobileDrawer.setAttribute("aria-hidden", "false");
+    mobileMenuBtn.setAttribute("aria-expanded", "true");
+    mobileMenuBtn.setAttribute("aria-label", "Close navigation menu");
+    syncBodyScrollLock();
+
+    window.requestAnimationFrame(() => {
+      mobileDrawer.classList.add("is-open");
+    });
+
+    const firstLink = mobileDrawer.querySelector(".mobile-nav-link");
+    if (firstLink) firstLink.focus();
+  };
+
+  const closeMobileDrawer = (restoreFocus = false) => {
+    if (!mobileDrawer || !mobileMenuBtn || mobileDrawer.hidden) return;
+    mobileDrawer.classList.remove("is-open");
+    mobileDrawer.style.pointerEvents = "none";
+    mobileDrawer.setAttribute("aria-hidden", "true");
+    mobileMenuBtn.setAttribute("aria-expanded", "false");
+    mobileMenuBtn.setAttribute("aria-label", "Open navigation menu");
+    syncBodyScrollLock();
+
+    drawerCloseTimer = window.setTimeout(() => {
+      mobileDrawer.hidden = true;
+      mobileDrawer.style.pointerEvents = "";
+      drawerCloseTimer = null;
+    }, 280);
+
+    if (restoreFocus) {
+      mobileMenuBtn.focus();
+    }
+  };
+
+  if (mobileMenuBtn && mobileDrawer) {
+    mobileMenuBtn.addEventListener("click", () => {
+      if (mobileDrawer.hidden) {
+        openMobileDrawer();
+      } else {
+        closeMobileDrawer(true);
+      }
+    });
+
+    mobileDrawer.querySelectorAll("[data-close-drawer]").forEach((el) => {
+      el.addEventListener("click", () => closeMobileDrawer(false));
+    });
+
+    window.addEventListener("resize", () => {
+      if (!isMobileViewport() && !mobileDrawer.hidden) {
+        closeMobileDrawer(false);
+      }
+    });
+  }
+
   const setActiveNav = (sectionId) => {
     navPills.forEach((pill) => {
       pill.classList.toggle("is-active", pill.dataset.section === sectionId);
+    });
+    mobileNavLinks.forEach((link) => {
+      link.classList.toggle("is-active", link.dataset.section === sectionId);
     });
   };
 
@@ -317,65 +456,471 @@
      ========================================================= */
   const filterPills = Array.from(document.querySelectorAll(".filter-pill"));
   const filterCount = document.getElementById("filter-count");
-  const archiveCards = Array.from(
-    document.querySelectorAll("#projects-archive-grid .project-card")
-  );
+  const archiveGrid = document.getElementById("projects-archive-grid");
 
-  if (filterPills.length && archiveCards.length) {
+  const getActiveFilter = () => {
+    const active = filterPills.find((p) => p.classList.contains("is-active"));
+    return active ? active.dataset.filter || "all" : "all";
+  };
+
+  const applyArchiveFilter = (filter = getActiveFilter()) => {
+    if (!archiveGrid) return;
+    const cards = Array.from(archiveGrid.querySelectorAll(".project-card"));
+    let visibleCount = 0;
+
+    cards.forEach((card) => {
+      const matches = filter === "all" || card.dataset.category === filter;
+      card.classList.toggle("is-hidden", !matches);
+      if (matches) {
+        card.classList.add("is-visible");
+        visibleCount++;
+      }
+    });
+
+    if (filterCount) {
+      filterCount.textContent = `Showing ${visibleCount} ${
+        visibleCount === 1 ? "project" : "projects"
+      }`;
+    }
+  };
+
+  if (filterPills.length && archiveGrid) {
     filterPills.forEach((pill) => {
       pill.addEventListener("click", () => {
         const filter = pill.dataset.filter || "all";
         filterPills.forEach((p) => p.classList.toggle("is-active", p === pill));
-
-        let visibleCount = 0;
-        archiveCards.forEach((card) => {
-          const matches = filter === "all" || card.dataset.category === filter;
-          card.classList.toggle("is-hidden", !matches);
-          if (matches) {
-            card.classList.add("is-visible");
-            visibleCount++;
-          }
-        });
-
-        if (filterCount) {
-          filterCount.textContent = `Showing ${visibleCount} ${
-            visibleCount === 1 ? "project" : "projects"
-          }`;
-        }
+        applyArchiveFilter(filter);
       });
     });
   }
 
-  const modal = document.getElementById("project-modal");
+  /* =========================================================
+     4c. Project Upload & GitHub Repository Linking
+     ========================================================= */
+  const UPLOAD_STORAGE_KEY = "shajee_uploaded_projects_v1";
+  const CATEGORY_LABELS = {
+    cpp: "C++",
+    python: "Python",
+    "web-design": "Web Design",
+    "web-dev": "Web Development"
+  };
+
+  const uploadedGrid = document.getElementById("uploaded-projects-grid");
+  const uploadForm = document.getElementById("upload-project-form");
+  const uploadTitleInput = document.getElementById("upload-title");
+  const uploadCategoryInput = document.getElementById("upload-category");
+  const uploadGithubInput = document.getElementById("upload-github");
+  const uploadDescriptionInput = document.getElementById("upload-description");
+  const uploadFileInput = document.getElementById("upload-file-input");
+  const uploadDropzone = document.getElementById("upload-dropzone");
+  const uploadFileLabel = document.getElementById("upload-file-label");
+  const uploadFileMeta = document.getElementById("upload-file-meta");
+  const uploadError = document.getElementById("upload-error");
+
+  let lastUploadTrigger = null;
+  let pendingFile = null;
+
+  const escapeHtml = (value) =>
+    String(value || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+
+  const formatFileSize = (bytes) => {
+    if (!Number.isFinite(bytes) || bytes < 1024) return `${bytes || 0} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  };
+
+  const normalizeGitHubUrl = (raw) => {
+    const trimmed = String(raw || "").trim();
+    if (!trimmed) return null;
+    const withScheme = /^https?:\/\//i.test(trimmed)
+      ? trimmed
+      : `https://${trimmed}`;
+    try {
+      const parsed = new URL(withScheme);
+      const host = parsed.hostname.toLowerCase();
+      if (
+        (host === "github.com" || host === "www.github.com") &&
+        parsed.pathname.length > 1
+      ) {
+        return parsed.toString();
+      }
+      return null;
+    } catch {
+      return null;
+    }
+  };
+
+  const loadUploadedProjects = () => {
+    try {
+      const raw = window.localStorage.getItem(UPLOAD_STORAGE_KEY);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  };
+
+  const saveUploadedProjects = (items) => {
+    try {
+      window.localStorage.setItem(UPLOAD_STORAGE_KEY, JSON.stringify(items));
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
+  const readFilePreview = (file) =>
+    new Promise((resolve) => {
+      if (!file) {
+        resolve({ previewType: "file", previewData: "" });
+        return;
+      }
+
+      if (file.type.startsWith("image/") && file.size <= 500 * 1024) {
+        const reader = new FileReader();
+        reader.onload = () =>
+          resolve({
+            previewType: "image",
+            previewData: typeof reader.result === "string" ? reader.result : ""
+          });
+        reader.onerror = () => resolve({ previewType: "file", previewData: "" });
+        reader.readAsDataURL(file);
+        return;
+      }
+
+      const codeExtPattern = /\.(cpp|cc|c|h|hpp|py|js|ts|jsx|tsx|html|css|java|json|md|txt)$/i;
+      if (codeExtPattern.test(file.name) && file.size <= 512 * 1024) {
+        file
+          .text()
+          .then((text) => {
+            const snippet = text
+              .split(/\r?\n/)
+              .slice(0, 6)
+              .join("\n")
+              .slice(0, 360);
+            resolve({ previewType: "code", previewData: snippet });
+          })
+          .catch(() => resolve({ previewType: "file", previewData: "" }));
+        return;
+      }
+
+      resolve({ previewType: "file", previewData: "" });
+    });
+
+  const buildPreviewMarkup = (project) => {
+    const extMatch = String(project.fileName || "").match(/\.([a-z0-9]+)$/i);
+    const ext = extMatch ? extMatch[1].toUpperCase() : "FILE";
+
+    if (project.previewType === "image" && project.previewData) {
+      return `<img class="uploaded-image-preview" src="${escapeHtml(
+        project.previewData
+      )}" alt="${escapeHtml(project.title)} preview" />`;
+    }
+
+    if (project.previewType === "code" && project.previewData) {
+      return `
+        <span class="preview-watermark preview-watermark--code">${escapeHtml(ext)}</span>
+        <div class="mockup-terminal">
+          <div class="terminal-bar">
+            <span class="terminal-dots"><i></i><i></i><i></i></span>
+            <span>${escapeHtml(project.fileName)}</span>
+          </div>
+          <pre class="terminal-code"><code>${escapeHtml(project.previewData)}</code></pre>
+          <div class="terminal-foot">
+            <span>${escapeHtml(project.fileSize)}</span>
+            <span>GitHub Repo &nearr;</span>
+          </div>
+        </div>
+      `;
+    }
+
+    return `
+      <span class="preview-watermark preview-watermark--code">${escapeHtml(ext)}</span>
+      <div class="mockup-file-card">
+        <div class="mockup-file-head">
+          <span class="mockup-file-ext">${escapeHtml(ext)}</span>
+          <span class="mockup-file-size">${escapeHtml(project.fileSize)}</span>
+        </div>
+        <div class="mockup-file-name">${escapeHtml(project.fileName)}</div>
+        <span class="mockup-file-cta">Open GitHub Repository &nearr;</span>
+      </div>
+    `;
+  };
+
+  const createUploadedCard = (project) => {
+    const article = document.createElement("article");
+    article.className = "project-card uploaded-project-card is-visible";
+    article.dataset.category = project.category || "cpp";
+    article.dataset.uploadedId = project.id;
+
+    const previewTone =
+      project.category === "python"
+        ? "project-preview--code-py"
+        : project.category === "cpp"
+        ? "project-preview--code-cpp"
+        : "project-preview--uploaded";
+
+    const categoryLabel =
+      CATEGORY_LABELS[project.category] || project.category || "Project";
+
+    article.innerHTML = `
+      <button type="button" class="uploaded-card-remove" data-remove-project="${escapeHtml(
+        project.id
+      )}" aria-label="Remove ${escapeHtml(project.title)}">&times;</button>
+      <a class="uploaded-card-link" href="${escapeHtml(
+        project.githubUrl
+      )}" target="_blank" rel="noopener noreferrer">
+        <div class="project-preview ${previewTone}">
+          ${buildPreviewMarkup(project)}
+        </div>
+        <div class="project-meta">
+          <h3>${escapeHtml(project.title)}</h3>
+          <p>${escapeHtml(project.description)}</p>
+          <div class="project-tags">
+            <span class="tag-pill">${escapeHtml(categoryLabel)}</span>
+            <span class="github-pill">
+              <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.65 7.65 0 0 1 2-.27c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/>
+              </svg>
+              <span>View on GitHub &nearr;</span>
+            </span>
+          </div>
+        </div>
+      </a>
+    `;
+
+    return article;
+  };
+
+  const renderUploadedProjects = () => {
+    const items = loadUploadedProjects();
+
+    if (uploadedGrid) {
+      uploadedGrid.innerHTML = "";
+      items.forEach((project) => {
+        uploadedGrid.appendChild(createUploadedCard(project));
+      });
+      uploadedGrid.hidden = items.length === 0;
+    }
+
+    if (archiveGrid) {
+      archiveGrid
+        .querySelectorAll(".uploaded-project-card")
+        .forEach((el) => el.remove());
+
+      for (let i = items.length - 1; i >= 0; i--) {
+        archiveGrid.prepend(createUploadedCard(items[i]));
+      }
+      applyArchiveFilter();
+    }
+  };
+
+  const removeUploadedProject = (id) => {
+    const filtered = loadUploadedProjects().filter((item) => item.id !== id);
+    saveUploadedProjects(filtered);
+    renderUploadedProjects();
+  };
+
+  document.addEventListener("click", (event) => {
+    const removeBtn = event.target.closest("[data-remove-project]");
+    if (!removeBtn) return;
+    event.preventDefault();
+    event.stopPropagation();
+    removeUploadedProject(removeBtn.dataset.removeProject);
+  });
+
+  const updateSelectedFileUI = (file) => {
+    pendingFile = file || null;
+    if (!uploadDropzone || !uploadFileLabel || !uploadFileMeta) return;
+
+    if (file) {
+      uploadDropzone.classList.add("has-file");
+      uploadFileLabel.textContent = file.name;
+      uploadFileMeta.textContent = `Ready (${formatFileSize(file.size)})`;
+    } else {
+      uploadDropzone.classList.remove("has-file");
+      uploadFileLabel.textContent = "Choose a project file or drag & drop";
+      uploadFileMeta.textContent =
+        "Supports .cpp, .py, .html, .js, .zip, .pdf, screenshots & more";
+    }
+  };
+
+  const openUploadModal = (triggerEl = null) => {
+    if (!uploadModal) return;
+    lastUploadTrigger = triggerEl || document.activeElement;
+    if (uploadError) uploadError.textContent = "";
+    uploadModal.hidden = false;
+    syncBodyScrollLock();
+    if (uploadTitleInput) uploadTitleInput.focus();
+  };
+
+  const closeUploadModal = () => {
+    if (!uploadModal || uploadModal.hidden) return;
+    uploadModal.hidden = true;
+    syncBodyScrollLock();
+    if (lastUploadTrigger && typeof lastUploadTrigger.focus === "function") {
+      lastUploadTrigger.focus();
+      lastUploadTrigger = null;
+    }
+  };
+
+  document.querySelectorAll("[data-open-upload]").forEach((btn) => {
+    btn.addEventListener("click", () => openUploadModal(btn));
+  });
+
+  document.querySelectorAll("[data-close-upload]").forEach((el) => {
+    el.addEventListener("click", closeUploadModal);
+  });
+
+  if (uploadFileInput) {
+    uploadFileInput.addEventListener("change", () => {
+      updateSelectedFileUI(uploadFileInput.files && uploadFileInput.files[0]);
+    });
+  }
+
+  if (uploadDropzone) {
+    uploadDropzone.addEventListener("dragover", (event) => {
+      event.preventDefault();
+      uploadDropzone.classList.add("is-dragover");
+    });
+
+    uploadDropzone.addEventListener("dragleave", () => {
+      uploadDropzone.classList.remove("is-dragover");
+    });
+
+    uploadDropzone.addEventListener("drop", (event) => {
+      event.preventDefault();
+      uploadDropzone.classList.remove("is-dragover");
+      const file =
+        event.dataTransfer &&
+        event.dataTransfer.files &&
+        event.dataTransfer.files[0];
+      if (!file) return;
+      if (uploadFileInput && typeof DataTransfer !== "undefined") {
+        try {
+          const dt = new DataTransfer();
+          dt.items.add(file);
+          uploadFileInput.files = dt.files;
+        } catch {
+          // Fallback uses pendingFile directly
+        }
+      }
+      updateSelectedFileUI(file);
+    });
+  }
+
+  if (uploadForm) {
+    uploadForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      if (uploadError) uploadError.textContent = "";
+
+      const title = String(uploadTitleInput?.value || "").trim();
+      const category = String(uploadCategoryInput?.value || "cpp");
+      const description = String(uploadDescriptionInput?.value || "").trim();
+      const normalizedGithub = normalizeGitHubUrl(uploadGithubInput?.value);
+      const file =
+        pendingFile ||
+        (uploadFileInput && uploadFileInput.files && uploadFileInput.files[0]);
+
+      if (!title || !description) {
+        if (uploadError) {
+          uploadError.textContent = "Please fill in the project title and description.";
+        }
+        return;
+      }
+
+      if (!normalizedGithub) {
+        if (uploadError) {
+          uploadError.textContent =
+            "Please enter a valid GitHub repository URL (e.g. https://github.com/username/repo).";
+        }
+        return;
+      }
+
+      if (!file) {
+        if (uploadError) {
+          uploadError.textContent = "Please choose a project file to upload.";
+        }
+        return;
+      }
+
+      const preview = await readFilePreview(file);
+      const newProject = {
+        id: `proj-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        title,
+        category,
+        description,
+        githubUrl: normalizedGithub,
+        fileName: file.name,
+        fileSize: formatFileSize(file.size),
+        previewType: preview.previewType,
+        previewData: preview.previewData
+      };
+
+      const existing = loadUploadedProjects();
+      const updated = [newProject, ...existing];
+      const saved = saveUploadedProjects(updated);
+      if (!saved) {
+        // Retry without embedded preview payload if storage quota is tight
+        newProject.previewType = "file";
+        newProject.previewData = "";
+        saveUploadedProjects([newProject, ...existing]);
+      }
+
+      renderUploadedProjects();
+      uploadForm.reset();
+      updateSelectedFileUI(null);
+      closeUploadModal();
+    });
+  }
+
+  renderUploadedProjects();
+
   const modalTag = document.getElementById("modal-tag");
   const modalTitle = document.getElementById("modal-title");
   const modalSummary = document.getElementById("modal-summary");
   const modalMetrics = document.getElementById("modal-metrics");
+  let lastModalTrigger = null;
 
-  const openProjectModal = (key) => {
+  const openProjectModal = (key, triggerEl = null) => {
     const data = PROJECTS[key];
     if (!data || !modal) return;
 
+    lastModalTrigger = triggerEl || document.activeElement;
     modalTag.textContent = data.tag;
     modalTitle.textContent = data.title;
     modalSummary.textContent = data.summary;
     modalMetrics.innerHTML = data.metrics.map((m) => `<span>${m}</span>`).join("");
     modal.hidden = false;
-    document.body.style.overflow = "hidden";
+    syncBodyScrollLock();
+
+    const closeBtn = modal.querySelector(".modal-close");
+    if (closeBtn) closeBtn.focus();
   };
 
   const closeProjectModal = () => {
     if (!modal || modal.hidden) return;
     modal.hidden = true;
-    document.body.style.overflow = "";
+    syncBodyScrollLock();
+    if (lastModalTrigger && typeof lastModalTrigger.focus === "function") {
+      lastModalTrigger.focus();
+      lastModalTrigger = null;
+    }
   };
 
   document.querySelectorAll(".project-card").forEach((card) => {
-    card.addEventListener("click", () => openProjectModal(card.dataset.project));
+    card.addEventListener("click", () =>
+      openProjectModal(card.dataset.project, card)
+    );
     card.addEventListener("keydown", (event) => {
       if (event.key === "Enter" || event.key === " ") {
         event.preventDefault();
-        openProjectModal(card.dataset.project);
+        openProjectModal(card.dataset.project, card);
       }
     });
   });
@@ -385,7 +930,11 @@
   });
 
   window.addEventListener("keydown", (event) => {
-    if (event.key === "Escape") closeProjectModal();
+    if (event.key === "Escape") {
+      closeProjectModal();
+      closeUploadModal();
+      closeMobileDrawer(true);
+    }
   });
 
   /* =========================================================

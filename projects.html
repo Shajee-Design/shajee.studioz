@@ -2,7 +2,8 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b0604" />
   <title>Projects — Shajee.studio | Muhammad Shajee</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -28,16 +29,57 @@
         <a href="index.html#testimonials" class="nav-pill">Testimonials</a>
       </nav>
 
-      <a href="index.html#contact" class="cta-pill cta-pill--sm">
-        <span>Start a Project</span>
-        <span class="cta-circle" aria-hidden="true">
-          <svg viewBox="0 0 16 16" fill="none">
-            <path d="M4.5 11.5L11.5 4.5M11.5 4.5H6M11.5 4.5V10" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-        </span>
-      </a>
+      <div class="header-actions">
+        <a href="index.html#contact" class="cta-pill cta-pill--sm header-cta">
+          <span>Start a Project</span>
+          <span class="cta-circle" aria-hidden="true">
+            <svg viewBox="0 0 16 16" fill="none">
+              <path d="M4.5 11.5L11.5 4.5M11.5 4.5H6M11.5 4.5V10" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </span>
+        </a>
+
+        <button
+          type="button"
+          class="mobile-menu-btn"
+          id="mobile-menu-btn"
+          aria-label="Open navigation menu"
+          aria-expanded="false"
+          aria-controls="mobile-nav-drawer"
+        >
+          <span class="menu-bars" aria-hidden="true">
+            <span></span>
+            <span></span>
+          </span>
+        </button>
+      </div>
     </div>
   </header>
+
+  <!-- Mobile Navigation Drawer -->
+  <div class="mobile-drawer" id="mobile-nav-drawer" hidden aria-hidden="true">
+    <div class="mobile-drawer-backdrop" data-close-drawer></div>
+    <nav class="mobile-drawer-panel" aria-label="Mobile navigation">
+      <div class="mobile-drawer-links">
+        <a href="index.html#about" class="mobile-nav-link" data-close-drawer>About</a>
+        <a href="projects.html" class="mobile-nav-link is-active" data-close-drawer>Projects</a>
+        <a href="index.html#services" class="mobile-nav-link" data-close-drawer>Services</a>
+        <a href="index.html#testimonials" class="mobile-nav-link" data-close-drawer>Testimonials</a>
+        <a href="index.html#contact" class="mobile-nav-link" data-close-drawer>Contact</a>
+      </div>
+      <div class="mobile-drawer-footer">
+        <a href="index.html#contact" class="cta-pill mobile-drawer-cta" data-close-drawer>
+          <span>Start a Project</span>
+          <span class="cta-circle" aria-hidden="true">
+            <svg viewBox="0 0 16 16" fill="none">
+              <path d="M4.5 11.5L11.5 4.5M11.5 4.5H6M11.5 4.5V10" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </span>
+        </a>
+        <p class="mobile-drawer-note">Free consultation &middot; 24h response</p>
+      </div>
+    </nav>
+  </div>
 
   <main class="projects-main">
     <!-- Page Hero -->
@@ -67,7 +109,15 @@
             <button type="button" class="filter-pill" data-filter="web-design">Web Design</button>
             <button type="button" class="filter-pill" data-filter="web-dev">Web Development</button>
           </div>
-          <span class="filter-count" id="filter-count">Showing 6 projects</span>
+          <div class="filter-bar-right">
+            <span class="filter-count" id="filter-count">Showing 6 projects</span>
+            <button type="button" class="upload-trigger-btn" data-open-upload>
+              <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path d="M8 10.5V2.5M8 2.5L5 5.5M8 2.5L11 5.5M3 11.5V12.5C3 13.0523 3.44772 13.5 4 13.5H12C12.5523 13.5 13 13.0523 13 12.5V11.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              <span>Upload Project</span>
+            </button>
+          </div>
         </div>
       </div>
     </section>
@@ -347,6 +397,71 @@
           </svg>
         </span>
       </a>
+    </div>
+  </div>
+
+  <!-- Upload Project Modal -->
+  <div class="project-modal" id="upload-project-modal" hidden>
+    <div class="project-modal-backdrop" data-close-upload></div>
+    <div class="project-modal-dialog upload-modal-dialog" role="dialog" aria-modal="true" aria-labelledby="upload-modal-title">
+      <button type="button" class="modal-close" data-close-upload aria-label="Close upload dialog">&times;</button>
+      <div class="eyebrow">
+        <span class="eyebrow-dot" aria-hidden="true"></span>
+        <span>Add to Portfolio</span>
+      </div>
+      <h3 id="upload-modal-title">Upload Project</h3>
+      <p>Attach your project file and link its GitHub repository. Clicking the uploaded project card opens the GitHub repo directly for viewers.</p>
+
+      <form class="upload-form" id="upload-project-form">
+        <div class="form-row">
+          <label>
+            <span>Project Title</span>
+            <input type="text" id="upload-title" name="title" placeholder="e.g. Student Grade Manager" required />
+          </label>
+          <label>
+            <span>Category / Language</span>
+            <select id="upload-category" name="category">
+              <option value="cpp">C++</option>
+              <option value="python">Python</option>
+              <option value="web-design">Web Design</option>
+              <option value="web-dev">Web Development</option>
+            </select>
+          </label>
+        </div>
+
+        <label>
+          <span>GitHub Repository URL</span>
+          <input type="url" id="upload-github" name="githubUrl" placeholder="https://github.com/username/project-repo" required />
+        </label>
+
+        <div class="upload-dropzone" id="upload-dropzone">
+          <input type="file" id="upload-file-input" name="projectFile" class="upload-file-input" required />
+          <div class="upload-dropzone-content">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M12 16V4M12 4L7.5 8.5M12 4L16.5 8.5M4 17V18.5C4 19.6046 4.89543 20.5 6 20.5H18C19.1046 20.5 20 19.6046 20 18.5V17" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <strong id="upload-file-label">Choose a project file or drag &amp; drop</strong>
+            <span id="upload-file-meta">Supports .cpp, .py, .html, .js, .zip, .pdf, screenshots &amp; more</span>
+          </div>
+        </div>
+
+        <label>
+          <span>Short Description</span>
+          <textarea id="upload-description" name="description" rows="2" placeholder="Briefly describe what this project builds or solves..." required></textarea>
+        </label>
+
+        <div class="upload-form-footer">
+          <p class="upload-error" id="upload-error" role="alert"></p>
+          <button type="submit" class="cta-pill">
+            <span>Publish Project</span>
+            <span class="cta-circle" aria-hidden="true">
+              <svg viewBox="0 0 16 16" fill="none">
+                <path d="M4.5 11.5L11.5 4.5M11.5 4.5H6M11.5 4.5V10" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </span>
+          </button>
+        </div>
+      </form>
     </div>
   </div>
 
